@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>纺织样布借阅处 · 裁样席</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>裁样席</h1>
+      <span class="muted">纺织样布借阅处 · 各工作室裁样申请</span>
+    </div>
+    <div class="statusbar">
+      <span class="pill" data-role="grid-badge">64 × 64 格</span>
+      <span class="pill" data-role="sealed-badge" hidden></span>
+    </div>
+  </header>
+
+  <!-- 卷号页：静态首屏，卷号已在下面的标记里，首帧无需任何外部脚本。 -->
+  <main id="view" aria-live="polite">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>卷号</h2>
+        <span class="muted">点选一卷打开其纸样，核对哪两份申请会剪到同一块材料</span>
+      </div>
+      <div class="roll-grid" id="rollGrid" data-role="roll-grid">
+        <button class="roll-card" type="button" data-roll="卷-01"><b>卷-01</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-02"><b>卷-02</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-03"><b>卷-03</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-04"><b>卷-04</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-05"><b>卷-05</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-06"><b>卷-06</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-07"><b>卷-07</b><small>打开纸样</small></button>
+        <button class="roll-card" type="button" data-roll="卷-08"><b>卷-08</b><small>打开纸样</small></button>
+      </div>
+      <p class="muted hint" data-role="roll-hint">每卷 2 面，每面 16 张申请；试卷 64 × 64 格。</p>
+    </section>
+  </main>
+
+  <footer id="foot" class="foot"></footer>
+  <div id="toast" class="toast" hidden></div>
+
+  <!--
+    极小的引导脚本：卷号已在上面静态标记中出现，首帧不需任何外部脚本。
+    首次点选某一卷时才按需 import 裁样模块（app.js → core.js），并以 immutable
+    长缓存提供；关掉再打开时浏览器直接复用原有代码，不再传输字节。
+    首屏真正执行的脚本只有这一段内联代码，远低于卷号页 32 kB 的上限。
+  -->
+  <script>
+  (function () {
+    var bootScript = document.currentScript;
+    window.__SEAT_BOOT_BYTES__ = bootScript ? bootScript.textContent.length : 0;
+    var appUrl = './app.js';
+    var appPromise = null;
+
+    function ensureApp() {
+      if (!appPromise) appPromise = import(appUrl);
+      return appPromise;
+    }
+
+    function openRoll(roll) {
+      ensureApp()
+        .then(function (mod) {
+          window.__SEAT_READY__ = true;
+          window.dispatchEvent(new CustomEvent('seat:ready'));
+          return mod.openPattern(roll);
+        })
+        .catch(function (err) {
+          var view = document.getElementById('view');
+          view.innerHTML = '';
+          var pre = document.createElement('pre');
+          pre.className = 'boot-error';
+          pre.textContent = '裁样席加载失败：' + (err && err.message ? err.message : err);
+          view.appendChild(pre);
+        });
+    }
+
+    // 事件委托：整页只绑定这一次点击监听，热路径上不再新增监听。
+    // 模块一旦加载完成，后续点选交给模块自己的委托处理，避免重复打开。
+    document.addEventListener('click', function (e) {
+      if (window.__SEAT_LOADED__) return;
+      var card = e.target.closest && e.target.closest('[data-roll]');
+      if (card) openRoll(card.getAttribute('data-roll'));
+    });
+
+    // 供验收脚本反复开合纸样、按需预热模块。
+    window.__OPEN_PATTERN__ = openRoll;
+    window.__PRELOAD_SEAT__ = function () { return ensureApp(); };
+  })();
+  </script>
+</body>
+</html>

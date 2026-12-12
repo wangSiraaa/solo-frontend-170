@@ -1,0 +1,20 @@
+{
+  "name": "fabric-cut-sample-seat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "纺织样布借阅处 · 裁样席 — 判断哪两份裁样申请会剪到同一块材料",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test --test-concurrency=1 test/",
+    "test:gc": "node --expose-gc --test --test-concurrency=1 test/",
+    "bench": "node scripts/bench.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
